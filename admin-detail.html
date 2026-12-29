@@ -203,7 +203,7 @@
           credentials: 'include'
         };
 
-        fetch("./api/manage/delete/"+key, requestOptions)
+        fetch("./api/manage/delete/x?key="+encodeURIComponent(key), requestOptions)
           .then(response => response.text())
           .then(result => {console.log(result);this.tableData.remove(index);})
           .catch(error =>  {alert("An error occurred while synchronizing data with the server, please check the network connection");console.log('error', error)});

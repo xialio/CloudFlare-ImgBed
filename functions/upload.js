@@ -44,7 +44,9 @@ export async function onRequestPost(context) {  // Contents of context object
 
     const formdata = await clonedRequest.formData();
     const fileType = formdata.get('file').type;
-    const fileName = formdata.get('file').name;
+    // 清洗上传者提供的原始文件名：只保留最后一段路径、消除连续点与控制字符，
+    // 防止 ../ 等路径穿越字符进入 KV key（这类 key 连 Cloudflare 自身都难以删除）。
+    const fileName = sanitizeFileName(formdata.get('file').name);
     let fileExt = fileName.split('.').pop(); // 文件扩展名
     if (!isExtValid(fileExt)) {
         // 如果文件名中没有扩展名，尝试从文件类型中获取
@@ -250,6 +252,19 @@ async function getFilePath(env, file_id) {
       } catch (error) {
         return null;
       }
+}
+
+function sanitizeFileName(name) {
+    if (!name) return '';
+    return String(name)
+        .replace(/\\/g, '/')
+        .split('/')
+        .pop()
+        .replace(/\.\.+/g, '.')
+        .replace(/^\.+/, '')
+        .replace(/[\x00-\x1f\x7f]/g, '')
+        .trim()
+        .slice(0, 200);
 }
 
 function isExtValid(fileExt) {
